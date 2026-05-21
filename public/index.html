@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GridWars — Claim Your Territory</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --surface3: #22222f;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e8f0;
+    --muted: #7878a0;
+    --accent: #6C63FF;
+    --accent2: #FF6B9D;
+    --cell-size: 18px;
+    --cell-gap: 1px;
+    --font-mono: 'Space Mono', monospace;
+    --font-sans: 'Inter', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* TOP BAR */
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 20px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .header-stats {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+  .header-stats span { white-space: nowrap; }
+  .stat-val { color: var(--text); font-weight: 700; }
+
+  .online-badge {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(46,204,113,0.1);
+    border: 1px solid rgba(46,204,113,0.25);
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; color: #2ecc71;
+    font-family: var(--font-mono);
+  }
+  .online-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #2ecc71;
+    animation: pulse 1.5s infinite;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .name-form {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .name-input {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    width: 140px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: var(--accent); }
+
+  .btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface3); border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn.primary:hover { opacity: 0.85; }
+
+  .my-color-swatch {
+    width: 16px; height: 16px; border-radius: 4px;
+    border: 2px solid rgba(255,255,255,0.3);
+    flex-shrink: 0;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    display: flex; justify-content: space-between;
+  }
+
+  /* LEADERBOARD */
+  .leaderboard {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+  .leaderboard::-webkit-scrollbar { width: 4px; }
+  .leaderboard::-webkit-scrollbar-track { background: transparent; }
+  .leaderboard::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .leader-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .leader-item:hover { background: var(--surface2); }
+  .leader-rank {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    width: 18px;
+    flex-shrink: 0;
+  }
+  .leader-color {
+    width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0;
+  }
+  .leader-name {
+    font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .leader-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .leader-item.is-me .leader-name { color: var(--accent); }
+  .leader-item.is-me .leader-rank { color: var(--accent); }
+
+  /* GRID AREA */
+  .grid-area {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    cursor: crosshair;
+    background: #080810;
+    background-image:
+      radial-gradient(circle at 50% 50%, rgba(108,99,255,0.03) 0%, transparent 70%);
+  }
+
+  .grid-viewport {
+    position: absolute;
+    top: 0; left: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+    user-select: none;
+  }
+
+  .grid-canvas {
+    display: grid;
+    gap: var(--cell-gap);
+    padding: 20px;
+  }
+
+  .cell {
+    width: var(--cell-size);
+    height: var(--cell-size);
+    border-radius: 2px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.08s, filter 0.08s, box-shadow 0.15s;
+    position: relative;
+    will-change: background-color;
+  }
+  .cell:hover {
+    transform: scale(1.3);
+    z-index: 10;
+    filter: brightness(1.3);
+    box-shadow: 0 0 8px rgba(255,255,255,0.2);
+  }
+  .cell.claimed {
+    border-color: transparent;
+  }
+  .cell.mine {
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.5);
+  }
+  .cell.just-captured {
+    animation: capture-burst 0.4s ease-out;
+  }
+  @keyframes capture-burst {
+    0% { transform: scale(1.6); filter: brightness(2); box-shadow: 0 0 16px currentColor; }
+    100% { transform: scale(1); filter: brightness(1); box-shadow: none; }
+  }
+  .cell.rejected {
+    animation: shake 0.3s ease-out;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  /* ZOOM CONTROLS */
+  .zoom-controls {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 50;
+  }
+  .zoom-btn {
+    width: 32px; height: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-family: var(--font-mono);
+  }
+  .zoom-btn:hover { background: var(--surface3); border-color: var(--accent); }
+
+  .zoom-label {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: fixed;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0;
+    transition: opacity 0.15s;
+    max-width: 200px;
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-name { color: var(--text); font-weight: 700; }
+  .tooltip .tt-info { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+  /* TOAST NOTIFICATIONS */
+  .toast-stack {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    z-index: 9999;
+    pointer-events: none;
+    align-items: center;
+  }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--text);
+    animation: toast-in 0.25s ease-out;
+    white-space: nowrap;
+  }
+  .toast .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* COOLDOWN BAR */
+  .cooldown-wrap {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 5px 14px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .cooldown-wrap.active { opacity: 1; }
+  .cooldown-track {
+    width: 100px;
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .cooldown-fill {
+    height: 100%;
+    background: var(--accent2);
+    border-radius: 2px;
+    transition: width 0.05s linear;
+  }
+  .cooldown-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  /* CONNECTION STATUS */
+  .conn-status {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-family: var(--font-mono);
+    color: var(--muted);
+  }
+  .conn-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .conn-dot.connected { background: #2ecc71; }
+  .conn-dot.connecting { background: #f39c12; animation: pulse 1s infinite; }
+  .conn-dot.error { background: #e74c3c; }
+
+  /* MINI MAP */
+  .minimap-wrap {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 50;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  #minimap {
+    display: block;
+    cursor: pointer;
+  }
+
+  /* HELP */
+  .help-tip {
+    position: absolute;
+    bottom: 16px;
+    left: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    z-index: 50;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    GRIDWARS
+  </div>
+
+  <div class="header-stats">
+    <span>CLAIMED: <span class="stat-val" id="h-claimed">0</span>/<span class="stat-val" id="h-total">1200</span></span>
+    <span>YOU: <span class="stat-val" id="h-mine">0</span></span>
+  </div>
+
+  <div class="online-badge">
+    <div class="online-dot"></div>
+    <span id="online-count">1</span> ONLINE
+  </div>
+
+  <div class="header-right">
+    <div class="conn-status">
+      <div class="conn-dot connecting" id="conn-dot"></div>
+      <span id="conn-label">connecting</span>
+    </div>
+    <div class="my-color-swatch" id="my-swatch"></div>
+    <div class="name-form">
+      <input class="name-input" id="name-input" placeholder="Your name…" maxlength="20" />
+      <button class="btn primary" onclick="submitName()">Set</button>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">Territory Control</div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+      </div>
+      <div class="progress-label">
+        <span id="pct-claimed">0%</span>
+        <span id="pct-free">100% free</span>
+      </div>
+    </div>
+    <div class="sidebar-section" style="padding-bottom: 8px;">
+      <div class="sidebar-title">Leaderboard</div>
+    </div>
+    <div class="leaderboard" id="leaderboard"></div>
+  </div>
+
+  <div class="grid-area" id="grid-area">
+    <div class="grid-viewport" id="viewport">
+      <div class="grid-canvas" id="grid-canvas"></div>
+    </div>
+
+    <canvas id="minimap" width="120" height="90"></canvas>
+    <div class="minimap-wrap" id="minimap-wrap"></div>
+
+    <div class="zoom-controls">
+      <button class="zoom-btn" onclick="adjustZoom(0.2)" title="Zoom in">+</button>
+      <div class="zoom-label" id="zoom-label">100%</div>
+      <button class="zoom-btn" onclick="adjustZoom(-0.2)" title="Zoom out">−</button>
+      <button class="zoom-btn" onclick="resetZoom()" title="Reset" style="font-size:12px">⊙</button>
+    </div>
+
+    <div class="help-tip">
+      Click to claim · Drag to pan · Scroll to zoom
+    </div>
+  </div>
+</div>
+
+<!-- Minimap canvas (real one inside grid-area) -->
+
+<div class="cooldown-wrap" id="cooldown-wrap">
+  <span class="cooldown-text">cooldown</span>
+  <div class="cooldown-track">
+    <div class="cooldown-fill" id="cooldown-fill" style="width:100%"></div>
+  </div>
+  <span class="cooldown-text" id="cooldown-ms">3.0s</span>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-info" id="tt-info"></div>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<script>
+const COLS = 40, ROWS = 30, TOTAL = COLS * ROWS;
+const COOLDOWN_MS = 3000;
+
+let ws = null;
+let myId = null, myColor = '#888', myName = 'Player';
+let grid = new Array(TOTAL).fill(null);
+let cells = [];
+let cooldownUntil = 0;
+let cooldownRaf = null;
+let onlineCount = 1;
+
+// Zoom/pan state
+let scale = 1, panX = 0, panY = 0;
+let isPanning = false, panStartX = 0, panStartY = 0, panStartPanX = 0, panStartPanY = 0;
+
+const viewport = document.getElementById('viewport');
+const gridCanvas = document.getElementById('grid-canvas');
+const gridArea = document.getElementById('grid-area');
+const tooltip = document.getElementById('tooltip');
+const cooldownWrap = document.getElementById('cooldown-wrap');
+const cooldownFill = document.getElementById('cooldown-fill');
+const cooldownMsEl = document.getElementById('cooldown-ms');
+
+// Build grid
+gridCanvas.style.gridTemplateColumns = `repeat(${COLS}, 18px)`;
+for (let i = 0; i < TOTAL; i++) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.dataset.i = i;
+  cells.push(cell);
+  gridCanvas.appendChild(cell);
+}
+
+// Center grid
+function centerGrid() {
+  const areaRect = gridArea.getBoundingClientRect();
+  const gw = gridCanvas.offsetWidth + 40;
+  const gh = gridCanvas.offsetHeight + 40;
+  panX = Math.max(0, (areaRect.width - gw * scale) / 2);
+  panY = Math.max(0, (areaRect.height - gh * scale) / 2);
+  applyTransform();
+}
+
+function applyTransform() {
+  viewport.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  document.getElementById('zoom-label').textContent = Math.round(scale * 100) + '%';
+  drawMinimap();
+}
+
+function adjustZoom(delta) {
+  const areaRect = gridArea.getBoundingClientRect();
+  const cx = areaRect.width / 2, cy = areaRect.height / 2;
+  const newScale = Math.min(3, Math.max(0.3, scale + delta));
+  const ratio = newScale / scale;
+  panX = cx - ratio * (cx - panX);
+  panY = cy - ratio * (cy - panY);
+  scale = newScale;
+  applyTransform();
+}
+
+function resetZoom() {
+  scale = 1;
+  centerGrid();
+}
+
+// Pan
+gridArea.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  isPanning = false;
+  panStartX = e.clientX; panStartY = e.clientY;
+  panStartPanX = panX; panStartPanY = panY;
+  gridArea.style.cursor = 'grabbing';
+});
+window.addEventListener('mousemove', (e) => {
+  if (e.buttons !== 1) return;
+  const dx = e.clientX - panStartX, dy = e.clientY - panStartY;
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+    isPanning = true;
+    panX = panStartPanX + dx;
+    panY = panStartPanY + dy;
+    applyTransform();
+  }
+});
+window.addEventListener('mouseup', () => {
+  isPanning = false;
+  gridArea.style.cursor = 'crosshair';
+});
+
+// Scroll zoom
+gridArea.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 0.12 : -0.12;
+  const areaRect = gridArea.getBoundingClientRect();
+  const mx = e.clientX - areaRect.left;
+  const my = e.clientY - areaRect.top;
+  const newScale = Math.min(3, Math.max(0.3, scale + delta));
+  const ratio = newScale / scale;
+  panX = mx - ratio * (mx - panX);
+  panY = my - ratio * (my - panY);
+  scale = newScale;
+  applyTransform();
+}, { passive: false });
+
+// Cell interactions
+gridCanvas.addEventListener('click', (e) => {
+  if (isPanning) return;
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const i = parseInt(cell.dataset.i);
+  attemptCapture(i);
+});
+
+// Tooltip
+gridCanvas.addEventListener('mouseover', (e) => {
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  const i = parseInt(cell.dataset.i);
+  const data = grid[i];
+  const ttEl = tooltip;
+  if (data) {
+    document.getElementById('tt-name').textContent = data.name;
+    document.getElementById('tt-info').textContent = `Cell #${i} · ${timeAgo(data.ts)}`;
+    document.getElementById('tt-info').style.color = data.userId === myId ? 'var(--accent)' : 'var(--muted)';
+    ttEl.classList.add('visible');
+  } else {
+    document.getElementById('tt-name').textContent = `Cell #${i}`;
+    document.getElementById('tt-info').textContent = 'Unclaimed';
+    ttEl.classList.add('visible');
+  }
+});
+gridCanvas.addEventListener('mousemove', (e) => {
+  tooltip.style.left = (e.clientX + 14) + 'px';
+  tooltip.style.top = (e.clientY - 10) + 'px';
+});
+gridCanvas.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 5) return 'just now';
+  if (s < 60) return s + 's ago';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  return Math.floor(s/3600) + 'h ago';
+}
+
+// WebSocket
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+
+  setConnStatus('connecting');
+
+  ws.onopen = () => {
+    setConnStatus('connected');
+  };
+
+  ws.onclose = () => {
+    setConnStatus('error');
+    setTimeout(connect, 2000);
+  };
+
+  ws.onerror = () => setConnStatus('error');
+
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    handleMsg(msg);
+  };
+}
+
+function setConnStatus(state) {
+  const dot = document.getElementById('conn-dot');
+  const label = document.getElementById('conn-label');
+  dot.className = 'conn-dot ' + state;
+  label.textContent = state;
+}
+
+function handleMsg(msg) {
+  switch (msg.type) {
+    case 'init':
+      myId = msg.userId;
+      myColor = msg.color;
+      myName = msg.name;
+      grid = msg.grid;
+      document.getElementById('my-swatch').style.background = myColor;
+      document.getElementById('name-input').value = myName;
+      document.getElementById('h-total').textContent = msg.cols * msg.rows;
+      renderAllCells();
+      updateStats(msg.stats);
+      updateOnline(msg.onlineCount);
+      setTimeout(centerGrid, 50);
+      break;
+
+    case 'capture':
+      grid[msg.cellIndex] = { userId: msg.userId, color: msg.color, name: msg.name, ts: Date.now() };
+      renderCell(msg.cellIndex);
+      if (msg.confirmed) {
+        cells[msg.cellIndex].classList.add('just-captured');
+        setTimeout(() => cells[msg.cellIndex].classList.remove('just-captured'), 400);
+        startCooldown();
+      } else {
+        // someone else captured
+        cells[msg.cellIndex].classList.add('just-captured');
+        setTimeout(() => cells[msg.cellIndex].classList.remove('just-captured'), 400);
+        if (msg.prevOwner && msg.prevOwner.userId === myId) {
+          showToast(msg.color, `${msg.name} stole your cell!`);
+        }
+      }
+      updateStats(msg.stats);
+      updateMineCount();
+      break;
+
+    case 'capture_rejected':
+      cells[msg.cellIndex].classList.add('rejected');
+      setTimeout(() => cells[msg.cellIndex].classList.remove('rejected'), 300);
+      break;
+
+    case 'rename':
+      for (let i = 0; i < grid.length; i++) {
+        if (grid[i] && grid[i].userId === msg.userId) {
+          grid[i].name = msg.name;
+        }
+      }
+      if (msg.userId === myId) myName = msg.name;
+      updateStats(msg.stats);
+      break;
+
+    case 'user_join':
+      updateOnline(msg.onlineCount);
+      showToast(msg.color, `${msg.name} joined`);
+      break;
+
+    case 'user_leave':
+      updateOnline(msg.onlineCount);
+      break;
+  }
+}
+
+function attemptCapture(i) {
+  if (!ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'capture', cellIndex: i }));
+}
+
+function renderCell(i) {
+  const cell = cells[i];
+  const data = grid[i];
+  if (data) {
+    cell.style.background = data.color;
+    cell.classList.add('claimed');
+    if (data.userId === myId) {
+      cell.classList.add('mine');
+    } else {
+      cell.classList.remove('mine');
+    }
+  } else {
+    cell.style.background = '';
+    cell.classList.remove('claimed', 'mine');
+  }
+}
+
+function renderAllCells() {
+  for (let i = 0; i < TOTAL; i++) renderCell(i);
+  drawMinimap();
+}
+
+function updateStats(stats) {
+  if (!stats) return;
+  document.getElementById('h-claimed').textContent = stats.claimed;
+  const pct = Math.round(stats.claimed / stats.total * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('pct-claimed').textContent = pct + '%';
+  document.getElementById('pct-free').textContent = (100 - pct) + '% free';
+  renderLeaderboard(stats.leaderboard);
+  updateMineCount();
+  drawMinimap();
+}
+
+function updateMineCount() {
+  let mine = 0;
+  for (const cell of grid) { if (cell && cell.userId === myId) mine++; }
+  document.getElementById('h-mine').textContent = mine;
+}
+
+function updateOnline(n) {
+  onlineCount = n;
+  document.getElementById('online-count').textContent = n;
+}
+
+function renderLeaderboard(data) {
+  const lb = document.getElementById('leaderboard');
+  lb.innerHTML = '';
+  if (!data || !data.length) {
+    lb.innerHTML = '<div style="padding:16px;font-size:12px;color:var(--muted);font-family:var(--font-mono);">No claims yet</div>';
+    return;
+  }
+  data.forEach((entry, idx) => {
+    const div = document.createElement('div');
+    div.className = 'leader-item' + (entry.userId === myId ? ' is-me' : '');
+    div.innerHTML = `
+      <span class="leader-rank">${idx + 1}</span>
+      <span class="leader-color" style="background:${entry.color}"></span>
+      <span class="leader-name">${escHtml(entry.name)}${entry.userId === myId ? ' ★' : ''}</span>
+      <span class="leader-count">${entry.count}</span>
+    `;
+    lb.appendChild(div);
+  });
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// Cooldown indicator
+function startCooldown() {
+  cooldownUntil = Date.now() + COOLDOWN_MS;
+  cooldownWrap.classList.add('active');
+  if (cooldownRaf) cancelAnimationFrame(cooldownRaf);
+  function tick() {
+    const remaining = cooldownUntil - Date.now();
+    if (remaining <= 0) {
+      cooldownWrap.classList.remove('active');
+      cooldownFill.style.width = '0%';
+      return;
+    }
+    cooldownFill.style.width = (remaining / COOLDOWN_MS * 100) + '%';
+    cooldownMsEl.textContent = (remaining / 1000).toFixed(1) + 's';
+    cooldownRaf = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+// Toast
+let toastTimeout = {};
+function showToast(color, message) {
+  const stack = document.getElementById('toast-stack');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span class="dot" style="background:${color}"></span>${escHtml(message)}`;
+  stack.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity 0.3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 2500);
+  // cap at 5 toasts
+  while (stack.children.length > 5) stack.removeChild(stack.firstChild);
+}
+
+// Minimap
+const minimap = document.getElementById('minimap');
+const mmCtx = minimap.getContext('2d');
+const MM_W = 120, MM_H = 90;
+minimap.width = MM_W; minimap.height = MM_H;
+document.getElementById('minimap-wrap').appendChild(minimap);
+// (minimap canvas is now moved into the wrap)
+document.querySelector('.minimap-wrap').style.cssText = 'position:absolute;top:16px;right:16px;z-index:50;background:var(--surface);border:1px solid rgba(255,255,255,0.14);border-radius:6px;overflow:hidden;';
+
+function drawMinimap() {
+  const cw = MM_W / COLS, ch = MM_H / ROWS;
+  mmCtx.clearRect(0, 0, MM_W, MM_H);
+  mmCtx.fillStyle = '#12121a';
+  mmCtx.fillRect(0, 0, MM_W, MM_H);
+  for (let i = 0; i < TOTAL; i++) {
+    const col = i % COLS, row = Math.floor(i / COLS);
+    const data = grid[i];
+    if (data) {
+      mmCtx.fillStyle = data.color;
+      mmCtx.fillRect(col * cw, row * ch, cw, ch);
+    }
+  }
+}
+
+// Name submit
+function submitName() {
+  const val = document.getElementById('name-input').value.trim();
+  if (!val || !ws || ws.readyState !== 1) return;
+  myName = val;
+  ws.send(JSON.stringify({ type: 'rename', name: val }));
+  showToast(myColor, `Name set to "${val}"`);
+}
+document.getElementById('name-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitName();
+});
+
+// Start
+connect();
+
+window.addEventListener('resize', () => {
+  setTimeout(centerGrid, 100);
+});
+</script>
+</body>
+</html>
